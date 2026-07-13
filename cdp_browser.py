@@ -51,13 +51,31 @@ def _find_chrome_exe() -> Optional[str]:
             except OSError:
                 pass
 
-    for base in (os.environ.get('PROGRAMFILES', ''), os.environ.get('PROGRAMFILES(X86)', ''),
-                 os.environ.get('LOCALAPPDATA', '')):
-        if not base:
-            continue
-        candidate = os.path.join(base, 'Google', 'Chrome', 'Application', 'chrome.exe')
-        if os.path.isfile(candidate):
-            return candidate
+    system = platform.system()
+    if system == 'Windows':
+        for base in (os.environ.get('PROGRAMFILES', ''), os.environ.get('PROGRAMFILES(X86)', ''),
+                     os.environ.get('LOCALAPPDATA', '')):
+            if not base:
+                continue
+            candidate = os.path.join(base, 'Google', 'Chrome', 'Application', 'chrome.exe')
+            if os.path.isfile(candidate):
+                return candidate
+    elif system == 'Darwin':
+        for candidate in (
+            '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+            os.path.expanduser('~/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'),
+            '/Applications/Chromium.app/Contents/MacOS/Chromium',
+        ):
+            if os.path.isfile(candidate):
+                return candidate
+    else:
+        for candidate in (
+            '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable',
+            '/usr/bin/chromium', '/usr/bin/chromium-browser',
+            '/opt/google/chrome/chrome', '/snap/bin/chromium',
+        ):
+            if os.path.isfile(candidate):
+                return candidate
 
     for name in ('chrome', 'google-chrome', 'chromium', 'chromium-browser'):
         found = shutil.which(name)

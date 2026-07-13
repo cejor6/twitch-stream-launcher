@@ -2,27 +2,28 @@
 
 Monitors Twitch channels and manages stream tabs in a **dedicated Chrome instance** via the Chrome DevTools Protocol (CDP). When a monitored stream goes live, a tab opens for it; when it goes offline, the tab closes; stray Twitch tabs get cleaned up — all silently, without ever touching window focus, the keyboard, the clipboard, or your main browser.
 
-**Platform: Windows + Google Chrome.** The Chrome-discovery and autostart pieces are Windows-specific; the CDP core is portable, and contributions for macOS/Linux support are welcome.
+**Platform:** Windows, macOS, and Linux with Google Chrome or Chromium. Developed and primarily tested on Windows; the bundled autostart script is Windows-only (on macOS/Linux, use launchd/systemd or your desktop's autostart to run `python3 main.py`).
 
 ## Quickstart
 
 ```
 git clone <this repo>
 cd twitch-stream-launcher
-copy config.example.py config.py     # then edit CHANNELS in config.py
+copy config.example.py config.py     # macOS/Linux: cp config.example.py config.py
+# ... then edit CHANNELS in config.py
 pip install -r requirements.txt
 python main.py
 ```
 
 The first time a stream tab opens, the dedicated Chrome window appears — **log into Twitch in it once**; the session persists from then on. (Ads/quality follow that profile's account, and the login tab won't be touched by cleanup.)
 
-To run at boot: create a shortcut to `startup_twitch_stream_launcher.bat` in your Startup folder (`Win+R` → `shell:startup`).
+To run at boot on Windows: create a shortcut to `startup_twitch_stream_launcher.bat` in your Startup folder (`Win+R` → `shell:startup`). It launches the monitor via `pythonw` with **no console window**, so closing stray terminal windows can never kill it.
 
 Requires Python 3.8+.
 
 ## How It Works
 
-1. **Dedicated browser**: Chrome runs with `--remote-debugging-port=<CDP_PORT>` and its own profile (default `%LOCALAPPDATA%\twitch-launcher-profile`). Chrome 136+ requires a non-default profile for CDP, which is also what keeps this tool away from your everyday browser. All monitored streams open as tabs in this one window.
+1. **Dedicated browser**: Chrome runs with `--remote-debugging-port=<CDP_PORT>` and its own profile (`twitch-launcher-profile` under your platform's app-data directory). Chrome 136+ requires a non-default profile for CDP, which is also what keeps this tool away from your everyday browser. All monitored streams open as tabs in this one window.
 2. **Polling**: Every `CHECK_INTERVAL` seconds, each channel in `CHANNELS` is checked via `decapi.me/twitch/uptime/<channel>`.
 3. **Stream goes live**: If an existing tab for the channel is found, it's adopted/refreshed (duplicates closed); otherwise a tab opens. If the browser isn't running, it's launched. Nothing steals focus, so this happens immediately.
 4. **Stream goes offline**: After `OFFLINE_CHECKS_BEFORE_TAB_CLOSE` consecutive offline checks (debounces flickers), the tab is closed and a general cleanup runs.

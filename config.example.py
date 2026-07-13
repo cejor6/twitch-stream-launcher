@@ -6,6 +6,7 @@ channel list and local settings stay private.
 """
 
 import os
+import platform
 
 # Twitch channels to monitor - lowercase names as they appear in the URL
 # (twitch.tv/<name>)
@@ -31,7 +32,15 @@ CDP_PORT = 9223
 
 # Dedicated Chrome profile directory for the launcher browser.
 # Log into Twitch once in this profile; the session persists.
-PROFILE_DIR = os.path.join(
-    os.environ.get('LOCALAPPDATA', os.path.expanduser('~')),
-    'twitch-launcher-profile'
-)
+def _default_profile_dir() -> str:
+    home = os.path.expanduser('~')
+    system = platform.system()
+    if system == 'Windows':
+        base = os.environ.get('LOCALAPPDATA', home)
+    elif system == 'Darwin':
+        base = os.path.join(home, 'Library', 'Application Support')
+    else:
+        base = os.environ.get('XDG_DATA_HOME', os.path.join(home, '.local', 'share'))
+    return os.path.join(base, 'twitch-launcher-profile')
+
+PROFILE_DIR = _default_profile_dir()
