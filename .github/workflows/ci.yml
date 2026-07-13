@@ -27,11 +27,4 @@ jobs:
       - name: Compile check
         run: python -m compileall -q .
       - name: Run tests
-        run: |
-          pytest tests/ -v
-          Write-Host "pytest exit code was: $LASTEXITCODE"
-          exit $LASTEXITCODE
-        if: runner.os == 'Windows'
-      - name: Run tests (non-Windows)
         run: pytest tests/ -v
-        if: runner.os != 'Windows'

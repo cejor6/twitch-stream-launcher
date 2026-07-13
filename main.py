@@ -26,6 +26,38 @@ from tab_manager import close_unmonitored_twitch_tabs
 LOCK_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.monitor.lock')
 
 
+def _pid_alive(pid: int) -> bool:
+    """
+    True if a process with this PID is running.
+    On Windows, os.kill(pid, 0) is NOT a liveness probe - signal 0 is
+    CTRL_C_EVENT, which sends Ctrl+C to the console process group (and
+    errors for processes on other consoles). Query the process instead.
+    """
+    if os.name == 'nt':
+        import ctypes
+        import ctypes.wintypes
+        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+        STILL_ACTIVE = 259
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+        if not handle:
+            return False
+        try:
+            exit_code = ctypes.wintypes.DWORD()
+            if kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code)):
+                return exit_code.value == STILL_ACTIVE
+            return False
+        finally:
+            kernel32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
 def acquire_single_instance_lock() -> bool:
     """
     Prevent two monitors racing on the same browser (e.g. a manual run
@@ -36,8 +68,8 @@ def acquire_single_instance_lock() -> bool:
         try:
             with open(LOCK_FILE) as f:
                 pid = int(f.read().strip())
-            os.kill(pid, 0)  # raises OSError if no such process
-            return False  # a live instance holds the lock
+            if _pid_alive(pid):
+                return False  # a live instance holds the lock
         except (ValueError, OSError):
             pass  # stale or unreadable lock - reclaim it
         try:
