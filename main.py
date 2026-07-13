@@ -52,9 +52,12 @@ def acquire_single_instance_lock() -> bool:
     except OSError:
         return False
 
-    def _release():
+    # Bind the path by value: an atexit closure reading the module global
+    # would resolve it at interpreter exit, deleting whatever LOCK_FILE
+    # points to THEN (e.g. a live instance's lock after a test reverts it).
+    def _release(lock_file=LOCK_FILE):
         try:
-            os.remove(LOCK_FILE)
+            os.remove(lock_file)
         except OSError:
             pass
     atexit.register(_release)

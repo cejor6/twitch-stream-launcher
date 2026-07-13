@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/cejor6/twitch-stream-launcher/actions/workflows/ci.yml/badge.svg)](https://github.com/cejor6/twitch-stream-launcher/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
 
 Monitors Twitch channels and manages stream tabs in a **dedicated Chrome instance** via the Chrome DevTools Protocol (CDP). When a monitored stream goes live, a tab opens for it; when it goes offline, the tab closes; stray Twitch tabs get cleaned up — all silently, without ever touching window focus, the keyboard, the clipboard, or your main browser.
 
@@ -31,7 +31,7 @@ The first time a stream tab opens, the dedicated Chrome window appears — **log
 
 To run at boot on Windows: create a shortcut to `startup_twitch_stream_launcher.bat` in your Startup folder (`Win+R` → `shell:startup`). It launches the monitor via `pythonw` with **no console window**, so closing stray terminal windows can never kill it.
 
-Requires Python 3.8+.
+Requires Python 3.9+ (the CI-verified floor).
 
 ## How It Works
 

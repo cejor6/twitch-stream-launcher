@@ -29,4 +29,4 @@ The tests mock the network and CDP layers, so they run without Chrome or a Twitc
 
 - Branch from `main`, keep PRs focused on one change.
 - Add or update a test in `tests/` when you change state-machine or tab-policy behavior.
-- CI (lint + tests on Windows and Linux) must be green.
+- CI (compile check + tests on Windows and Linux) must be green.

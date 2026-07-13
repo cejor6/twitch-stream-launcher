@@ -76,7 +76,13 @@ class FakeWorld:
         monkeypatch.setattr(stream_monitor, 'find_and_close_tab', self._close)
         monkeypatch.setattr(stream_monitor, 'close_unmonitored_twitch_tabs',
                             lambda channels: (0, []))
-        monkeypatch.setattr(stream_monitor.requests, 'get', self._get)
+        # Replace stream_monitor's module reference, NOT requests.get itself -
+        # the requests module object is shared with tab_manager, and patching
+        # it globally would leak scripted responses into unrelated call sites.
+        import requests as real_requests
+        monkeypatch.setattr(stream_monitor, 'requests',
+                            types.SimpleNamespace(get=self._get,
+                                                  exceptions=real_requests.exceptions))
 
     def _open(self, url, channel_name=None):
         self.opens += 1
