@@ -1,0 +1,15 @@
+# Local user configuration (copy config.example.py to config.py)
+config.py
+
+# Runtime artifacts
+logs/
+*.log
+.monitor.lock
+
+# Python
+__pycache__/
+*.pyc
+
+# Tooling / machine-local
+.claude/
+*.stackdump

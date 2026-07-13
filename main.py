@@ -1,0 +1,106 @@
+"""
+Twitch Stream Monitor - Main Entry Point
+
+Monitors Twitch channels and manages tabs in a dedicated Chrome instance
+via the Chrome DevTools Protocol: opens a tab when a stream goes live,
+closes it when the stream ends, and cleans up stray Twitch tabs.
+All tab operations are silent - no focus stealing, no keyboard automation.
+"""
+
+import atexit
+import os
+import sys
+
+try:
+    import config  # noqa: F401 - validated before the heavier imports below
+except ImportError:
+    print('config.py not found. Copy config.example.py to config.py and edit CHANNELS.')
+    sys.exit(1)
+
+import cdp_browser
+from config import CHANNELS, CHECK_INTERVAL
+from logger_setup import setup_logging
+from stream_monitor import monitor_loop, channel_state
+from tab_manager import close_unmonitored_twitch_tabs
+
+LOCK_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.monitor.lock')
+
+
+def acquire_single_instance_lock() -> bool:
+    """
+    Prevent two monitors racing on the same browser (e.g. a manual run
+    alongside the Startup-folder launch). Uses a PID lock file; a lock left
+    by a dead process is treated as stale and replaced.
+    """
+    if os.path.exists(LOCK_FILE):
+        try:
+            with open(LOCK_FILE) as f:
+                pid = int(f.read().strip())
+            os.kill(pid, 0)  # raises OSError if no such process
+            return False  # a live instance holds the lock
+        except (ValueError, OSError):
+            pass  # stale or unreadable lock - reclaim it
+        try:
+            os.remove(LOCK_FILE)
+        except OSError:
+            return False
+
+    try:
+        fd = os.open(LOCK_FILE, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        os.write(fd, str(os.getpid()).encode())
+        os.close(fd)
+    except OSError:
+        return False
+
+    def _release():
+        try:
+            os.remove(LOCK_FILE)
+        except OSError:
+            pass
+    atexit.register(_release)
+    return True
+
+
+if __name__ == '__main__':
+    logger = setup_logging()
+
+    if not CHANNELS:
+        logger.error('CHANNELS in config.py is empty - add at least one channel to monitor')
+        sys.exit(1)
+
+    if not acquire_single_instance_lock():
+        logger.error('Another instance appears to be running (see .monitor.lock) - exiting')
+        sys.exit(1)
+
+    logger.info('Starting Twitch Stream Monitor (CDP mode)...')
+    logger.info('Press Ctrl+C to stop gracefully.\n')
+
+    # If the dedicated browser is already running, clean up stray Twitch tabs
+    # and adopt any monitored-channel tabs that are already open.
+    if cdp_browser.is_browser_running():
+        logger.info('Dedicated browser is running - performing initial cleanup...')
+        try:
+            closed_count, channels_already_open = close_unmonitored_twitch_tabs(CHANNELS)
+            for channel in channels_already_open:
+                for state_channel in channel_state:
+                    if state_channel.lower() == channel.lower():
+                        # Mark live too, so the first poll doesn't treat this as an
+                        # offline->live transition and needlessly reload the tab
+                        channel_state[state_channel]['tab_opened'] = True
+                        channel_state[state_channel]['is_live'] = True
+                        logger.debug(f'Adopted "{state_channel}" (tab already open and live)')
+                        break
+        except Exception as e:
+            logger.error(f'Error during initial cleanup: {e}', exc_info=True)
+    else:
+        logger.info('Dedicated browser not running - it will be launched when a stream goes live')
+    logger.info('')
+
+    try:
+        monitor_loop(CHECK_INTERVAL)
+    except KeyboardInterrupt:
+        logger.info('\nShutdown requested by user')
+    except Exception as e:
+        logger.error(f'Unexpected error in main: {e}', exc_info=True)
+    finally:
+        logger.info('Shutdown complete')
