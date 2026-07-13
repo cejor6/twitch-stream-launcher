@@ -202,7 +202,10 @@ def reload_tab(tab: Dict) -> bool:
     ws_url = tab.get('webSocketDebuggerUrl')
     if ws_url and WEBSOCKET_AVAILABLE:
         try:
-            ws = websocket.create_connection(ws_url, timeout=5)
+            # suppress_origin: Chrome 111+ rejects websocket clients that send
+            # an Origin header unless --remote-allow-origins is set; sending
+            # no Origin at all is accepted.
+            ws = websocket.create_connection(ws_url, timeout=5, suppress_origin=True)
             try:
                 ws.send(json.dumps({'id': 1, 'method': 'Page.reload', 'params': {}}))
                 ws.recv()

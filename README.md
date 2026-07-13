@@ -1,6 +1,18 @@
 # Twitch Stream Launcher
 
+[![CI](https://github.com/cejor6/twitch-stream-launcher/actions/workflows/ci.yml/badge.svg)](https://github.com/cejor6/twitch-stream-launcher/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
+
 Monitors Twitch channels and manages stream tabs in a **dedicated Chrome instance** via the Chrome DevTools Protocol (CDP). When a monitored stream goes live, a tab opens for it; when it goes offline, the tab closes; stray Twitch tabs get cleaned up — all silently, without ever touching window focus, the keyboard, the clipboard, or your main browser.
+
+![Demo: a monitored stream goes live and its tab appears, silently](docs/demo.gif)
+
+*Real monitor output (left) and a live CDP capture of the dedicated browser's tab (right): the stream comes back online and its tab opens without stealing focus.*
+
+## Why
+
+The first version of this tool drove the browser the way a human would: focus the window, cycle tabs with ctrl+tab, read URLs through the clipboard. It worked — and it was infuriating, hijacking the keyboard at the worst possible moments no matter how carefully it tried to detect "user is busy". The rewrite replaces all of that with the Chrome DevTools Protocol: tab operations became exact, instant, and invisible, and the entire "am I interrupting the user?" problem disappeared, because there's nothing left to interrupt.
 
 **Platform:** Windows, macOS, and Linux with Google Chrome or Chromium. Developed and primarily tested on Windows; the bundled autostart script is Windows-only (on macOS/Linux, use launchd/systemd or your desktop's autostart to run `python3 main.py`).
 
